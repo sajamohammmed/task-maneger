@@ -1,0 +1,264 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>قائمة مهامي</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #6ea794;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: #fffdfd;
+            width: 100%;
+            max-width: 500px;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #2870b9;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #4e0636;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .input-group input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 1px solid #a8851d;
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+        }
+        .input-group button {
+            background-color: #2ecc71;
+            color: rgb(89, 54, 54);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+        }
+        .input-group button:hover {
+            background-color: #27ae60;
+        }
+        .filters {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 5px;
+        }
+        .filter-btn {
+            background: #edf2f7;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            color: #4a5568;
+            font-size: 14px;
+        }
+        .filter-btn.active {
+            background: #3182ce;
+            color: white;
+        }
+        .clear-btn {
+            background: #e53e3e;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .task-list {
+            list-style: none;
+            margin-bottom: 15px;
+        }
+        .task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+        .task-item.completed span {
+            text-decoration: line-through;
+            color: #a0aec0;
+        }
+        .empty-msg {
+            text-align: center;
+            color: #a0aec0;
+            padding: 15px 0;
+            font-size: 14px;
+        }
+        .footer-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #edf2f7;
+            padding-top: 15px;
+            font-size: 13px;
+            color: #718096;
+        }
+        .university-tag {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 11px;
+            color: #a0aec0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>قائمة مهامي</h1>
+    <div class="subtitle">كن منظماً ومنتجاً</div>
+
+    <div class="input-group">
+        <input type="text" id="taskInput" placeholder="ما المهمة التي تريد إنجازها؟">
+        <button id="addBtn">إضافة</button>
+    </div>
+
+    
+    <div class="filters">
+        <div>
+            <button class="filter-btn active" data-filter="all">الكل</button>
+            <button class="filter-btn" data-filter="active">النشطة</button>
+            <button class="filter-btn" data-filter="completed">المكتملة</button>
+        </div>
+        <button class="clear-btn" id="clearCompletedBtn">حذف المكتملة</button>
+    </div>
+
+  
+    <ul class="task-list" id="taskList"></ul>
+    
+    <div class="empty-msg" id="emptyMsg">لا توجد مهام بعد. أضف مهمة من الأعلى!</div>
+
+    <div class="footer-info">
+        <div>المهام المتبقية: <strong id="remainingCount">0</strong></div>
+    </div>
+    
+    <div class="university-tag">
+        جامعة الأقصى — كلية الإدارة — تصميم وإدارة مواقع الإنترنت 1
+    </div>
+</div>
+
+<script>
+    // عناصر DOM
+    const taskInput = document.getElementById('taskInput');
+    const addBtn = document.getElementById('addBtn');
+    const taskList = document.getElementById('taskList');
+    const emptyMsg = document.getElementById('emptyMsg');
+    const remainingCount = document.getElementById('remainingCount');
+    const clearCompletedBtn = document.getElementById('clearCompletedBtn');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+
+    let tasks = [];
+    let currentFilter = 'all';
+
+    addBtn.addEventListener('click', addTask);
+    taskInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') addTask();
+    });
+    clearCompletedBtn.addEventListener('click', clearCompleted);
+
+    filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            filterBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.dataset.filter;
+            render();
+        });
+    });
+
+    // إضافة مهمة جديدة
+    function addTask() {
+        const text = taskInput.value.trim();
+        if (text === '') return;
+
+        tasks.push({
+            id: Date.now(),
+            text: text,
+            completed: false
+        });
+
+        taskInput.value = '';
+        render();
+    }
+
+    function toggleTask(id) {
+        tasks = tasks.map(task => 
+            task.id === id ? { ...task, completed: !task.completed } : task
+        );
+        render();
+    }
+
+    function clearCompleted() {
+        tasks = tasks.filter(task => !task.completed);
+        render();
+    }
+
+    function render() {
+        taskList.innerHTML = '';
+        
+        const filteredTasks = tasks.filter(task => {
+            if (currentFilter === 'active') return !task.completed;
+            if (currentFilter === 'completed') return task.completed;
+            return true;
+        });
+
+        filteredTasks.forEach(task => {
+            const li = document.createElement('li');
+            li.className = `task-item ${task.completed ? 'completed' : ''}`;
+            
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = task.completed;
+            checkbox.addEventListener('change', () => toggleTask(task.id));
+
+            const span = document.createElement('span');
+            span.textContent = task.text;
+
+            li.appendChild(checkbox);
+            li.appendChild(span);
+            taskList.appendChild(li);
+        });
+
+        emptyMsg.style.display = filteredTasks.length === 0 ? 'block' : 'none';
+
+        const activeCount = tasks.filter(t => !t.completed).length;
+        remainingCount.textContent = activeCount;
+    }
+
+    render();
+</script>
+
+</body>
+</html>
